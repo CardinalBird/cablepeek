@@ -195,6 +195,7 @@ struct Glass: ViewModifier {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu(); menu.delegate = self; item.menu = menu
         ports = Hardware.scan(); icon()
+        if UserDefaults.standard.object(forKey: "firstRun") == nil { UserDefaults.standard.set(Date(), forKey: "firstRun") }
         listen()
         // Tracks only the mouse position; does not intercept events.
         NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in
@@ -231,7 +232,7 @@ struct Glass: ViewModifier {
         for var p in now {
             let old = ports.first { $0.number == p.number }
             if !p.active { if connectedAt.removeValue(forKey: p.number) != nil || old?.active == true { overlay.hide(p.number); shown[p.number] = nil; held.remove(p.number) }; continue }
-            if old?.active != true || old?.uuid != p.uuid { connectedAt[p.number] = Date(); shown[p.number] = nil }
+            if old?.active != true || old?.uuid != p.uuid { connectedAt[p.number] = Date(); shown[p.number] = nil; plugged() }
             // Keep updating for 8 s after plugging in, then only in the menu.
             guard let t = connectedAt[p.number] else { continue }
             let age = Date().timeIntervalSince(t)
@@ -299,6 +300,23 @@ struct Glass: ViewModifier {
     @objc func login() {
         do { if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() } }
         catch { NSAlert(error: error).runModal() }
+    }
+    // Asks once for a coffee: after a week of use and a few plug-ins, shortly after a card was shown.
+    func plugged() {
+        let d = UserDefaults.standard
+        if d.bool(forKey: "coffeeAsked") { return }
+        if d.object(forKey: "firstRun") == nil { d.set(Date(), forKey: "firstRun") }
+        d.set(d.integer(forKey: "plugs") + 1, forKey: "plugs")
+        guard let first = d.object(forKey: "firstRun") as? Date, Date().timeIntervalSince(first) > 7 * 86400, d.integer(forKey: "plugs") >= 5 else { return }
+        d.set(true, forKey: "coffeeAsked")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { MainActor.assumeIsolated {
+            let a = NSAlert()
+            a.messageText = L("Du nutzt CablePeek seit einer Woche.", "You've been using CablePeek for a week.")
+            a.informativeText = L("CablePeek ist kostenlos. Wenn es dir hilft, kannst du mir einen Kaffee spendieren.", "CablePeek is free. If it helps, you can buy me a coffee.")
+            a.addButton(withTitle: L("Kaffee spendieren", "Buy me a coffee")); a.addButton(withTitle: L("Nein danke", "No thanks"))
+            NSApp.activate(ignoringOtherApps: true)
+            if a.runModal() == .alertFirstButtonReturn { self.coffee() }
+        } }
     }
     @objc func coffee() { NSWorkspace.shared.open(URL(string: "https://buymeacoffee.com/diegoespresso")!) }
     @objc func autoUpdate() { Update.enabled.toggle() }
