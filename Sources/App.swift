@@ -47,6 +47,21 @@ struct Card: View {
                     Text(line).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                     if p.verdict != nil && state.isEmpty { Text(p.detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1) }
                 }
+                // Hovered with several devices behind a hub or dock: each one with its own speed.
+                if interactive && p.sdMBs == nil && p.listed.count > 1 {
+                    VStack(alignment: .leading, spacing: 1) {
+                        ForEach(Array(p.listed.prefix(6).enumerated()), id: \.offset) { _, d in
+                            HStack(spacing: 6) {
+                                Text(d.volumes.isEmpty ? d.name : d.volumes.joined(separator: ", ")).lineLimit(1)
+                                Spacer(minLength: 8)
+                                Text(PortState.fmt(d.bps)).monospacedDigit().foregroundStyle(d.bps < 1e9 && !d.volumes.isEmpty ? .orange : .secondary)
+                            }
+                        }
+                        if p.listed.count > 6 { Text(L("und \(p.listed.count - 6) weitere", "and \(p.listed.count - 6) more")) }
+                    }
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .frame(maxWidth: 280).padding(.top, 4)
+                }
             }
             if interactive && !volumes.isEmpty { ejectPart }
         }
@@ -115,7 +130,7 @@ struct Glass: ViewModifier {
             return CGDisplayIsBuiltin(id.uint32Value) != 0
         } ?? NSScreen.main
     }
-    static let size = NSSize(width: 420, height: 100)
+    static let size = NSSize(width: 420, height: 200)
     static func left(_ p: PortState) -> Bool { !p.location.hasPrefix("right") && p.location != "sd" }
     static func frame(_ p: PortState) -> NSRect? {
         guard let s = screen() else { return nil }
@@ -124,7 +139,8 @@ struct Glass: ViewModifier {
         // If the location is unknown, stack by number to avoid overlap.
         // The SD slot is at the front right, so lower than the right USB-C port.
         let dy: CGFloat = l == "sd" ? 20 : l == "magsafe" ? 230 : l.hasSuffix("back") ? 150 : l.hasSuffix("front") ? 70 : l == "left" || l == "right" ? 110 : 70 + 80 * CGFloat(p.number - 1)
-        return NSRect(origin: NSPoint(x: left(p) ? s.frame.minX : s.frame.maxX - size.width, y: s.frame.minY + dy), size: size)
+        // The window is taller than the card so a device list fits; keep its centre where it was.
+        return NSRect(origin: NSPoint(x: left(p) ? s.frame.minX : s.frame.maxX - size.width, y: s.frame.minY + dy - (size.height - 100) / 2), size: size)
     }
     /// Narrow strip along the edge that reveals the display.
     static func edge(_ p: PortState) -> NSRect? {
@@ -134,8 +150,9 @@ struct Glass: ViewModifier {
     /// Visible card (excluding the empty part of the window).
     func card(_ p: PortState) -> NSRect? {
         guard let f = Self.frame(p), let w = panels[p.number] else { return nil }
-        let cw = min(f.width, (w.contentView as? NSHostingView<Card>).map { $0.fittingSize.width } ?? 300)
-        return NSRect(x: Self.left(p) ? f.minX - 1 : f.maxX - cw, y: f.midY - 40, width: cw + 1, height: 80)
+        let fit = (w.contentView as? NSHostingView<Card>)?.fittingSize ?? NSSize(width: 300, height: 108)
+        let cw = min(f.width, fit.width), ch = max(80, min(f.height, fit.height))
+        return NSRect(x: Self.left(p) ? f.minX - 1 : f.maxX - cw, y: f.midY - ch / 2, width: cw + 1, height: ch)
     }
     func visible(_ n: Int) -> Bool { panels[n] != nil }
     func hideSoon(_ n: Int, _ t: Double) {

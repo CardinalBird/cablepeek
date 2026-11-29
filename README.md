@@ -18,9 +18,11 @@ brew install --cask diegobruegger-prog/tap/cablepeek
 
 - Apple Silicon, macOS 14 or later. Liquid Glass on macOS 26, frosted glass before that.
 - **Not signed and not notarized.** The build has only an ad hoc signature, so macOS warns you on first launch. You can build it yourself instead.
-- Tested on a MacBook Pro with M2 Pro. A user reported 0.1 working on a Mac mini with M4 Pro. Macs without `usb-c-port-number` are supported since 0.2, not yet confirmed on real hardware. Reports are welcome.
+- Tested on a MacBook Pro with M2 Pro. Users report it working on a Mac mini with M4 Pro and a MacBook Pro with M6. Reports are welcome.
 - SD card slot (since 0.5): shows the speed of the card's bus mode, for example 100 MB/s for UHS-I SDR104, with a card icon instead of the bolt. That is the limit of the slot connection, a slow card can be slower.
-- Thunderbolt (since 0.5): shows the negotiated link speed, for example 40 Gb/s, when macOS reports it. Not yet confirmed with real Thunderbolt hardware. If it only says "Thunderbolt", the value could not be read. Reports are welcome.
+- Thunderbolt (since 0.5): shows the negotiated link speed, for example 40 Gb/s, when macOS reports it. Confirmed with a ThinkPad Thunderbolt 3 Dock (fix by [@odeemi](https://github.com/odeemi) in 0.8). If it only says "Thunderbolt", the value could not be read.
+- Hubs and docks (since 0.8): hover the card to see every device behind it with its own speed. A device is never shown faster than the hub link in front of it.
+- Charging (since 0.8): if the cable's chip allows less power than the charger offers, the card says the cable limits it, for example to 60 W.
 - Edge markers (since 0.6, on by default since 0.7): a small glass mark stays at the screen edge next to every port in use, so you know where to hover. Turn them off with "Show edge markers" in the menu.
 - USB-A ports are not shown. On desktop Macs the card appears at the edge of the main screen.
 - Link speed depends on cable, plug and device. If the cable has a readable chip, CablePeek uses it. If it cannot tell what is slow, it says so.
@@ -31,7 +33,7 @@ brew install --cask diegobruegger-prog/tap/cablepeek
 
 ## Build
 
-Needs the Xcode command line tools with a macOS 26 SDK.
+Needs the Xcode command line tools with a macOS 26 SDK. With the macOS 27.2 SDK from the command line tools, `@State` does not compile (the SwiftUI macro plugin ships only with full Xcode).
 
 ```sh
 ./build.sh
@@ -42,7 +44,7 @@ open CablePeek.app
 
 ## How it works
 
-Everything comes from the IORegistry: the port position (`port-location`), the USB link speed (`UsbLinkSpeed`) the cable's e-marker data, the SD card mode (`AppleSDXCSlot`) and the Thunderbolt lane speed (`IOThunderboltPort`). Ejecting uses DiskArbitration. Charging power comes from `IOPortFeaturePowerSource`, contributed by [@MohammadAG](https://github.com/MohammadAG). Code comments are in German.
+Everything comes from the IORegistry: the port position (`port-location`), the USB link speed (`UsbLinkSpeed`), the cable's e-marker data, the SD card mode (`AppleSDXCSlot`) and the Thunderbolt lane speed (`IOThunderboltPort`). Ejecting uses DiskArbitration. Charging power comes from `IOPortFeaturePowerSource`, contributed by [@MohammadAG](https://github.com/MohammadAG).
 
 ## Contributing
 
