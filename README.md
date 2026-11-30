@@ -40,7 +40,7 @@ Needs the Xcode command line tools with a macOS 26 SDK. With the macOS 27.2 SDK 
 open CablePeek.app
 ```
 
-`CablePeek.app/Contents/MacOS/CablePeek --dump` prints what it reads, which is handy for bug reports. It includes your drive names.
+For bug reports, choose **Copy diagnostics** in the menu (since 0.9) and paste the text into an issue. It lists your ports, devices, Mac model and macOS version, including drive names but no serial numbers. `CablePeek.app/Contents/MacOS/CablePeek --dump` prints the same.
 
 ## How it works
 
@@ -51,6 +51,10 @@ Everything comes from the IORegistry: the port position (`port-location`), the U
 Bug reports and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 For deeper cable and power diagnostics, use [WhatCable](https://github.com/darrylmorley/whatcable).
+
+## 中文
+
+CablePeek 是一款免费开源的 Mac 菜单栏应用（Apple Silicon，macOS 14+）。插入 USB-C 线缆、硬盘或充电器后，它会在屏幕边缘、紧挨着对应接口的位置显示实际协商的速度（例如 480 Mb/s 或 10 Gb/s）或充电功率，一眼看出哪根线只是 USB 2。下载：[Releases](https://github.com/diegobruegger-prog/cablepeek/releases/latest)，或 `brew install --cask diegobruegger-prog/tap/cablepeek`。
 
 Built with help from Claude. MIT license. Not affiliated with Apple.
 

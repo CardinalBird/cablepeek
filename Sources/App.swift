@@ -335,6 +335,32 @@ struct Glass: ViewModifier {
             if a.runModal() == .alertFirstButtonReturn { self.coffee() }
         } }
     }
+    /// Text for bug reports: same as --dump, plus app, macOS and Mac model. No serials, no file names beyond volume names.
+    static func diagnostics() -> String {
+        var size = 0; sysctlbyname("hw.model", nil, &size, nil, 0)
+        var m = [CChar](repeating: 0, count: max(size, 1)); sysctlbyname("hw.model", &m, &size, nil, 0)
+        let model = String(decoding: m.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        let screens = NSScreen.screens.map { "\(Int($0.frame.width))x\(Int($0.frame.height))" }.joined(separator: ", ")
+        var out = "CablePeek \(Update.current) · macOS \(ProcessInfo.processInfo.operatingSystemVersionString) · \(model) · screens \(screens)\n"
+        for p in Hardware.scan() {
+            let at: String = Overlay.edge(p).map { "\(Int($0.midX)),\(Int($0.midY))" } ?? "-"
+            let cable: String = p.cable.map { "\($0.speed) \($0.watts)W" } ?? "no chip"
+            let charge: String = p.charger.map { "\(p.chargeText ?? "") (max \($0.maxWatts) W)" } ?? "no charge"
+            let tb: String = p.tbBps.map { "| TB \(PortState.fmt($0)) \(p.tbName)" } ?? ""
+            let parts: [String] = [p.place, "#\(p.number)", at, p.active ? "active" : "empty", p.speedText ?? "-", "|", p.detail, "|", p.verdict ?? "-", "|", cable, "|", charge, "|", p.transports.joined(separator: ","), tb]
+            out += parts.joined(separator: " ") + "\n"
+            for d in p.devices { out += "    \(String(format: "%08x", d.loc))\(d.hub ? " hub" : "") \(d.name) \(PortState.fmt(d.bps))\n" }
+        }
+        return out
+    }
+    @objc func copyDiagnostics() {
+        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(Self.diagnostics(), forType: .string)
+        let a = NSAlert(); a.messageText = L("Diagnose kopiert", "Diagnostics copied")
+        a.informativeText = L("Füge sie in ein GitHub-Issue ein. Sie enthält die Ports, Gerätenamen und dein Mac-Modell, keine Seriennummern.", "Paste it into a GitHub issue. It contains the ports, device names and your Mac model, no serial numbers.")
+        a.addButton(withTitle: L("Issue öffnen", "Open issue")); a.addButton(withTitle: "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(URL(string: "https://github.com/diegobruegger-prog/cablepeek/issues/new")!) }
+    }
     @objc func coffee() { NSWorkspace.shared.open(URL(string: "https://buymeacoffee.com/diegoespresso")!) }
     @objc func autoUpdate() { Update.enabled.toggle() }
     @objc func updates() {
@@ -380,6 +406,7 @@ struct Glass: ViewModifier {
         let h = m.addItem(withTitle: L("Markierung am Rand zeigen", "Show edge markers"), action: #selector(edgeHints), keyEquivalent: ""); h.target = self
         h.state = Overlay.hintsOn ? .on : .off
         m.addItem(withTitle: L("Nach Updates suchen (du hast \(Update.current))", "Check for updates (you have \(Update.current))"), action: #selector(updates), keyEquivalent: "").target = self
+        m.addItem(withTitle: L("Diagnose kopieren", "Copy diagnostics"), action: #selector(copyDiagnostics), keyEquivalent: "").target = self
         m.addItem(withTitle: L("Kaffee spendieren", "Buy me a coffee"), action: #selector(coffee), keyEquivalent: "").target = self
         m.addItem(withTitle: L("Beenden", "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
@@ -388,7 +415,7 @@ struct Glass: ViewModifier {
 @main struct Main {
     @MainActor static func main() {
         if CommandLine.arguments.contains("--dump") {
-            for p in Hardware.scan() { print(p.place, Overlay.edge(p).map { "\(Int($0.midX)),\(Int($0.midY))" } ?? "-", p.active ? "aktiv" : "frei", p.speedText ?? "-", "|", p.detail, "|", p.verdict ?? "-", "|", p.cable.map { "\($0.speed) \($0.watts)W" } ?? "kein Chip", "|", p.charger.map { "\(p.chargeText!) (max \($0.maxWatts) W)" } ?? "kein Laden") }
+            print(Delegate.diagnostics(), terminator: "")
             return
         }
         let d = Delegate(); NSApplication.shared.delegate = d
