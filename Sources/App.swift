@@ -377,8 +377,24 @@ struct Glass: ViewModifier {
         Task {
             let a = NSAlert()
             do {
-                if try await Update.run(idle: { self.held.isEmpty && Eject.busy == 0 }) { return }
+                if try await Update.run(idle: { self.held.isEmpty && Eject.busy == 0 }, confirm: { v in
+                    let q = NSAlert()
+                    q.messageText = L("CablePeek \(v) ist verfügbar.", "CablePeek \(v) is available.", "CablePeek \(v) 现已推出。")
+                    q.informativeText = L("Du hast \(Update.current). Jetzt installieren?", "You have \(Update.current). Install it now?",
+                                          "当前版本 \(Update.current)。现在安装吗？")
+                    q.addButton(withTitle: L("Installieren", "Install", "安装"))
+                    q.addButton(withTitle: L("Versionshinweise", "Release notes", "版本说明"))
+                    q.addButton(withTitle: L("Abbrechen", "Cancel", "取消"))
+                    NSApp.activate(ignoringOtherApps: true)
+                    switch q.runModal() {
+                    case .alertFirstButtonReturn: return true
+                    case .alertSecondButtonReturn: NSWorkspace.shared.open(Update.page); return false
+                    default: return false
+                    }
+                }) { return }
                 a.messageText = L("CablePeek \(Update.current) ist aktuell.", "CablePeek \(Update.current) is up to date.", "CablePeek \(Update.current) 已是最新版本。")
+            } catch is CancellationError {
+                return
             } catch {
                 a.messageText = L("Update nicht möglich.", "Could not update.", "无法更新。")
                 a.informativeText = L("Du kannst die neueste Version von der Website laden.", "You can get the latest version from the website.",
@@ -426,6 +442,7 @@ struct Glass: ViewModifier {
         l.state = SMAppService.mainApp.status == .enabled ? .on : .off
         let u = m.addItem(withTitle: L("Automatische Updates", "Automatic updates", "自动更新"), action: #selector(autoUpdate), keyEquivalent: ""); u.target = self
         u.state = Update.enabled ? .on : .off
+        if Update.locked { u.action = nil }   // Set by the admin: shown, greyed out
         let h = m.addItem(withTitle: L("Markierung am Rand zeigen", "Show edge markers", "显示屏幕边缘标记"), action: #selector(edgeHints), keyEquivalent: ""); h.target = self
         h.state = Overlay.hintsOn ? .on : .off
         let check = L("Nach Updates suchen (du hast \(Update.current))", "Check for updates (you have \(Update.current))",
