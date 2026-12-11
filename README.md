@@ -29,7 +29,7 @@ brew install --cask diegobruegger-prog/tap/cablepeek
 - Link speed depends on cable, plug and device. If the cable has a readable chip, CablePeek uses it. If it cannot tell what is slow, it says so.
 - Copy times are best-case estimates from the link speed, not measurements.
 - It reads port information, drive names and the pointer position. It does not open your files.
-- **Automatic updates are off until you turn them on** in the menu. When on, once a day and shortly after launch, it asks GitHub for a newer release and installs it. Updates must carry an Ed25519 signature made with a key that is not on GitHub. Nothing about your Mac is sent, GitHub sees the request like any other. "Check for updates" in the menu works either way. Your choice is kept across updates. On managed Macs, an admin can pin it with a configuration profile that sets `autoUpdate` (Bool) for `ch.diegobrugger.cablepeek`; the menu item is then greyed out. There is no other network use.
+- **Automatic updates are off until you turn them on** in the menu. When on, once a day and shortly after launch, it asks GitHub for a newer release and installs it. Updates must carry an Ed25519 signature made with a key that is not on GitHub. Nothing about your Mac is sent, GitHub sees the request like any other. "Check for updates" in the menu works either way: it shows the new version and asks before downloading anything, with a link to the release notes. Your choice is kept across updates. On managed Macs, an admin can pin it with a configuration profile that sets `autoUpdate` (Bool) for `ch.diegobrugger.cablepeek`; the menu item is then greyed out. There is no other network use.
 - It ejects only when you click the button and never forces an eject.
 
 ## Build

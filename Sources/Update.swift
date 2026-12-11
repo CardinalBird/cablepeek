@@ -33,12 +33,15 @@ import CryptoKit
         t.tolerance = 3600
     }
     /// true = new version installed (app restarts), false = already up to date.
-    @discardableResult static func run(idle: @escaping @MainActor () -> Bool) async throws -> Bool {
+    /// confirm is asked with the new version before anything is downloaded; false throws CancellationError.
+    @discardableResult static func run(idle: @escaping @MainActor () -> Bool,
+                                       confirm: (@MainActor (String) -> Bool)? = nil) async throws -> Bool {
         guard !running else { return false }
         running = true; defer { running = false }
         let net = URLSession(configuration: .ephemeral); defer { net.finishTasksAndInvalidate() }
         let feed = try JSONDecoder().decode(Feed.self, from: try await get(net, "update.json", limit: 10_000))
         guard newer(feed.version, than: current) else { return false }
+        if let confirm, !confirm(feed.version) { throw CancellationError() }
 
         let app = Bundle.main.bundleURL, fm = FileManager.default
         guard app.pathExtension == "app", !app.path.contains("/AppTranslocation/"),
