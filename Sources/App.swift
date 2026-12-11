@@ -426,6 +426,7 @@ struct Glass: ViewModifier {
         l.state = SMAppService.mainApp.status == .enabled ? .on : .off
         let u = m.addItem(withTitle: L("Automatische Updates", "Automatic updates", "自动更新"), action: #selector(autoUpdate), keyEquivalent: ""); u.target = self
         u.state = Update.enabled ? .on : .off
+        if Update.locked { u.action = nil }   // Set by the admin: shown, greyed out
         let h = m.addItem(withTitle: L("Markierung am Rand zeigen", "Show edge markers", "显示屏幕边缘标记"), action: #selector(edgeHints), keyEquivalent: ""); h.target = self
         h.state = Overlay.hintsOn ? .on : .off
         let check = L("Nach Updates suchen (du hast \(Update.current))", "Check for updates (you have \(Update.current))",

@@ -1,7 +1,7 @@
 import AppKit
 import CryptoKit
 
-/// Automatic updates: checks GitHub daily, downloads only newer versions, and installs only
+/// Automatic updates (off until turned on in the menu): checks GitHub daily, downloads only newer versions, and installs only
 /// versions signed with Diego's key. The private key is not on GitHub.
 /// No information about the Mac is sent.
 @MainActor enum Update {
@@ -15,9 +15,12 @@ import CryptoKit
     struct Feed: Decodable { var version: String; var sig: String }
     struct Failed: Error { var why: String; init(_ w: String) { why = w } }
 
+    /// Opt-in. The choice lives in the user's preferences, which an update never touches.
+    /// An admin can pin it either way with a managed preference (MDM profile) for `autoUpdate`; the menu then can't change it.
+    static var locked: Bool { UserDefaults.standard.objectIsForced(forKey: "autoUpdate") }
     static var enabled: Bool {
-        get { !UserDefaults.standard.bool(forKey: "noAutoUpdate") }
-        set { UserDefaults.standard.set(!newValue, forKey: "noAutoUpdate") }
+        get { UserDefaults.standard.bool(forKey: "autoUpdate") }
+        set { if !locked { UserDefaults.standard.set(newValue, forKey: "autoUpdate") } }
     }
     static var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
     static func newer(_ a: String, than b: String) -> Bool { a.compare(b, options: .numeric) == .orderedDescending }
